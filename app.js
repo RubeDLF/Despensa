@@ -247,17 +247,35 @@ function vistaCasa() {
   return `
     <h2>🏠 En casa</h2>
     <p class="sub">${todos.length} productos · ${nAgot ? `<b style="color:var(--aviso)">${nAgot} agotados</b>` : "nada agotado 👍"} · Pulsa <b>Se acabó</b> y pasa a la cesta.</p>
+    <div class="fijo">
     <div class="barra">
-      <input class="campo" id="q-casa" type="search" placeholder="Buscar en casa…" value="${esc(filtroCasa)}">
+      ${cajaBusqueda("q-casa", "Buscar en casa por nombre…", filtroCasa)}
       <button class="btn" data-acc="nuevo">＋ Nuevo</button>
     </div>
     ${cats.length > 1 ? `<div class="chips"><button class="chip ${!catCasa ? "on" : ""}" data-acc="cat-casa" data-c="">Todo</button>${cats.map((c) => `<button class="chip ${catCasa === c ? "on" : ""}" data-acc="cat-casa" data-c="${esc(c)}">${icono(c)} ${esc(c)}</button>`).join("")}</div>` : ""}
+    <div class="contador" id="contador">${contadorCasa()}</div>
+    </div>
     <div id="lista">${listaCasa(todos)}</div>`;
+}
+// Busca por palabras del nombre, en cualquier orden, sin importar tildes ni mayúsculas
+const palabras = (t) => norm(t).split(/\s+/).filter(Boolean);
+function filtrarCasa(todos = lista().filter((p) => p.enCasa)) {
+  const q = palabras(filtroCasa);
+  return todos.filter((p) => (!catCasa || p.categoria === catCasa) && q.every((w) => norm(p.nombre).includes(w)));
+}
+function contadorCasa() {
+  if (!filtroCasa.trim() && !catCasa) return "";
+  const todos = lista().filter((p) => p.enCasa); if (!todos.length) return "";
+  const n = filtrarCasa(todos).length;
+  return `${n} de ${todos.length} productos${filtroCasa.trim() ? ` con «${esc(filtroCasa.trim())}»` : ""}${catCasa ? ` en ${esc(catCasa)}` : ""}`;
+}
+function cajaBusqueda(id, placeholder, valor) {
+  return `<div class="caja-busq"><input class="campo" id="${id}" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(placeholder)}" value="${esc(valor)}">
+    <button class="limpiar" data-acc="limpiar" data-q="${id}" aria-label="Borrar búsqueda" ${valor ? "" : "hidden"}>✕</button></div>`;
 }
 function listaCasa(todos = lista().filter((p) => p.enCasa)) {
   if (!todos.length) return `<div class="vacio"><big>🏠</big>Aún no hay productos en casa.<br>Añádelos desde la pestaña <b>🔍 Mercadona</b> o con <b>＋ Nuevo</b>.</div>`;
-  const q = norm(filtroCasa);
-  const vis = todos.filter((p) => (!catCasa || p.categoria === catCasa) && (!q || norm(p.nombre).includes(q)));
+  const vis = filtrarCasa(todos);
   return vis.length ? agrupar(vis, (p) => filaProducto(p, "casa")) : `<div class="vacio">Nada coincide con “${esc(filtroCasa)}”.</div>`;
 }
 
@@ -339,15 +357,26 @@ function vistaBuscar() {
     <h2>🔍 Catálogo de Mercadona</h2>
     ${catalogo ? `<p class="sub">${catalogo.productos.length.toLocaleString("es-ES")} productos · precios del ${esc(new Date(catalogo.actualizado).toLocaleDateString("es-ES"))}${catalogo.ejemplo ? " · <b>catálogo de EJEMPLO</b>" : ""}</p>` : ""}
     ${estadoCat || `
-      <div class="barra"><input class="campo" id="q-bus" type="search" placeholder="Buscar: leche, tomate, detergente…" value="${esc(filtroBus)}"></div>
+      <div class="fijo">
+      <div class="barra">${cajaBusqueda("q-bus", "Buscar por nombre: leche, tomate…", filtroBus)}</div>
       <div class="chips"><button class="chip ${!catBus ? "on" : ""}" data-acc="cat-bus" data-c="">Todo</button>${cats.map((c) => `<button class="chip ${catBus === c ? "on" : ""}" data-acc="cat-bus" data-c="${esc(c)}">${icono(c)} ${esc(c)}</button>`).join("")}</div>
+      <div class="contador" id="contador">${contadorBuscar()}</div>
+      </div>
       <div id="lista">${listaBuscar()}</div>`}`;
+}
+function filtrarBus() {
+  const q = palabras(filtroBus);
+  return catalogo.productos.filter((p) => (!catBus || p.c === catBus) && q.every((w) => p._n.includes(w)));
+}
+function contadorBuscar() {
+  if (!catalogo || (!filtroBus.trim() && !catBus)) return "";
+  const n = filtrarBus().length;
+  return `${n.toLocaleString("es-ES")} producto${n === 1 ? "" : "s"}${filtroBus.trim() ? ` con «${esc(filtroBus.trim())}»` : ""}${catBus ? ` en ${esc(catBus)}` : ""}${n > 80 ? " · se muestran 80" : ""}`;
 }
 function listaBuscar() {
   if (!catalogo) return "";
-  const q = norm(filtroBus).split(/\s+/).filter(Boolean);
-  if (!q.length && !catBus) return `<div class="vacio"><big>🔍</big>Escribe qué buscas o elige un género.</div>`;
-  const res = catalogo.productos.filter((p) => (!catBus || p.c === catBus) && q.every((w) => p._n.includes(w))).slice(0, 80);
+  if (!filtroBus.trim() && !catBus) return `<div class="vacio"><big>🔍</big>Escribe qué buscas o elige un género.</div>`;
+  const res = filtrarBus().slice(0, 80);
   if (!res.length) return `<div class="vacio">No se ha encontrado nada. <button class="btn sec peq" data-acc="nuevo-nombre">＋ Añadir “${esc(filtroBus)}” a mano</button></div>`;
   const mios = new Map(lista().filter((p) => p.mid).map((p) => [String(p.mid), p]));
   return `<div class="grupo" style="background:#fff;border-radius:14px;border:1px solid var(--borde)">${res.map((c) => {
@@ -360,7 +389,7 @@ function listaBuscar() {
         ${m?.enCasa ? "" : `<button class="btn sec peq" data-acc="cat-a-casa" data-mid="${esc(c.id)}">🏠 Casa</button>`}
         <button class="btn peq" data-acc="cat-a-cesta" data-mid="${esc(c.id)}">🧺 Cesta</button>
       </div></div>`;
-  }).join("")}</div>${res.length === 80 ? `<p class="sub" style="margin-top:8px">Se muestran los 80 primeros. Afina la búsqueda.</p>` : ""}`;
+  }).join("")}</div>${res.length === 80 ? `<p class="sub" style="margin-top:8px">Se muestran los 80 primeros. Escribe más palabras para afinar.</p>` : ""}`;
 }
 
 function vistaHistorial() {
@@ -452,6 +481,7 @@ document.addEventListener("click", async (e) => {
   const p = datos.productos[id];
   switch (acc) {
     case "nada": return;
+    case "limpiar": { const q = t.dataset.q; const inp = document.getElementById(q); inp.value = ""; actualizarBusqueda(q, ""); inp.focus(); return; }
     case "tab": pestaña = t.dataset.t; arriba(); render(); return;
     case "agotado": return marcarAgotado(id);
     case "hay": return hayEnCasa(id);
@@ -485,9 +515,15 @@ document.addEventListener("click", async (e) => {
     case "cat-a-cesta": return desdeCatalogo(t.dataset.mid, "cesta");
   }
 });
+function actualizarBusqueda(id, valor) {
+  if (id === "q-casa") filtroCasa = valor; else filtroBus = valor;
+  $("#lista").innerHTML = id === "q-casa" ? listaCasa() : listaBuscar();
+  $("#contador").innerHTML = id === "q-casa" ? contadorCasa() : contadorBuscar();
+  const x = document.querySelector(`[data-q="${id}"]`); if (x) x.hidden = !valor;
+  arriba();
+}
 document.addEventListener("input", (e) => {
-  if (e.target.id === "q-casa") { filtroCasa = e.target.value; $("#lista").innerHTML = listaCasa(); }
-  if (e.target.id === "q-bus") { filtroBus = e.target.value; $("#lista").innerHTML = listaBuscar(); }
+  if (e.target.id === "q-casa" || e.target.id === "q-bus") actualizarBusqueda(e.target.id, e.target.value);
 });
 $("#btn-salir").onclick = async () => { if (await confirmar("¿Cerrar sesión en este móvil?", "Salir")) store.salir(); };
 
