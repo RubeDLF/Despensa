@@ -1,4 +1,4 @@
-import { store, suscribir, modoPrueba, nuevoId } from "./store.js";
+import { store, suscribir, modoPrueba, nuevoId, siFallaEscritura } from "./store.js";
 
 /* ───────────── Datos fijos ───────────── */
 // Géneros (mismas secciones que la tienda online de Mercadona)
@@ -33,11 +33,22 @@ const fecha = (t) => new Date(t).toLocaleDateString("es-ES", { weekday: "short",
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
 let toastT;
-function aviso(msg) {
+function aviso(msg, ms = 2800) {
   const t = $("#toast");
   t.textContent = msg; t.classList.add("ver");
-  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("ver"), 2800);
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("ver"), ms);
 }
+
+/* H04: ningún fallo al guardar queda en silencio */
+function mensajeError(e) {
+  const c = e?.code || "";
+  if (/permission-denied/.test(c)) return "⛔ No se ha podido guardar: esta cuenta no tiene permiso.";
+  if (/unauthenticated/.test(c)) return "⛔ La sesión ha caducado. Sal y vuelve a entrar.";
+  return `⚠️ No se ha podido guardar${c ? ` (${c})` : ""}. Inténtalo de nuevo.`;
+}
+function avisarError(e) { console.error(e); aviso(mensajeError(e), 6000); }
+async function accion(fn) { try { await fn(); } catch (e) { avisarError(e); } }
+siFallaEscritura(avisarError);
 
 /* ───────────── Estado de la interfaz ───────────── */
 let datos = { productos: {}, historial: [] };
@@ -119,6 +130,7 @@ async function pedidoHecho() {
     items.map((p) => [p.id, { enCesta: false, agotado: false, enCarrito: false, ultimaCompra: ahora }]),
   );
   aviso(`🎉 Cesta guardada en el historial (${euros(total)})`);
+  return true;
 }
 
 async function repetirCesta(hid) {
@@ -172,13 +184,13 @@ function editar(id, plantilla = {}) {
     </form>`;
   d.showModal();
   $("#b-cancelar").onclick = () => d.close();
-  if (id) $("#b-borrar").onclick = async () => {
+  if (id) $("#b-borrar").onclick = () => accion(async () => {
     d.close();
     if (await confirmar(`¿Borrar "${p.nombre}" definitivamente?`, "Borrar")) {
       await store.borrarProducto(id); aviso(`🗑️ ${p.nombre} borrado`);
     }
-  };
-  $("#f-prod").onsubmit = async (e) => {
+  });
+  $("#f-prod").onsubmit = (e) => accion(async () => {
     e.preventDefault();
     const f = new FormData(e.target);
     const nombre = f.get("nombre").trim(); if (!nombre) return;
@@ -197,7 +209,7 @@ function editar(id, plantilla = {}) {
     await store.guardarProducto(nid, id ? datosF : { ...datosF, creado: Date.now() });
     d.close();
     aviso(id ? `💾 ${nombre} actualizado` : `✅ ${nombre} añadido a ${datosF.enCasa ? "Casa" : "tus productos"}`);
-  };
+  });
 }
 
 /* ───────────── Vistas ───────────── */
@@ -481,7 +493,8 @@ function arriba() { $("#app").scrollTop = 0; }
 // En iPhone, al cerrar el teclado la página puede quedarse desplazada: se recoloca.
 document.addEventListener("focusout", () => setTimeout(() => window.scrollTo(0, 0), 50));
 
-document.addEventListener("click", async (e) => {
+document.addEventListener("click", (e) => accion(() => alPulsar(e)));
+async function alPulsar(e) {
   const t = e.target.closest("[data-acc],[data-tab]"); if (!t) return;
   if (t.dataset.tab) { pestaña = t.dataset.tab; arriba(); render(); return; }
   const { acc, id } = t.dataset;
@@ -501,7 +514,7 @@ document.addEventListener("click", async (e) => {
       if (unidades(p) <= 1) { if (await confirmar(`¿Quitar ${p.nombre} de la cesta?`, "Quitar")) quitarDeCesta(id); return; }
       return store.guardarProducto(id, { cantCesta: unidades(p) - 1 });
     case "carrito": return store.guardarProducto(id, { enCarrito: t.checked });
-    case "pedido": await pedidoHecho(); if (!enCesta().length) { modoPedido = false; render(); } return;
+    case "pedido": if (await pedidoHecho()) { modoPedido = false; render(); } return;
     case "modo-pedido": modoPedido = true; saltados = []; arriba(); render(); return;
     case "salir-pedido": modoPedido = false; render(); return;
     case "pedido-ok":
@@ -521,7 +534,7 @@ document.addEventListener("click", async (e) => {
     case "cat-a-casa": return desdeCatalogo(t.dataset.mid, "casa");
     case "cat-a-cesta": return desdeCatalogo(t.dataset.mid, "cesta");
   }
-});
+}
 function actualizarBusqueda(id, valor) {
   if (id === "q-casa") filtroCasa = valor; else filtroBus = valor;
   $("#lista").innerHTML = id === "q-casa" ? listaCasa() : listaBuscar();
@@ -532,7 +545,7 @@ function actualizarBusqueda(id, valor) {
 document.addEventListener("input", (e) => {
   if (e.target.id === "q-casa" || e.target.id === "q-bus") actualizarBusqueda(e.target.id, e.target.value);
 });
-$("#btn-salir").onclick = async () => { if (await confirmar("¿Cerrar sesión en este móvil?", "Salir")) store.salir(); };
+$("#btn-salir").onclick = () => accion(async () => { if (await confirmar("¿Cerrar sesión en este móvil?", "Salir")) await store.salir(); });
 
 /* ───────────── Catálogo de Mercadona ───────────── */
 async function cargarCatalogo() {

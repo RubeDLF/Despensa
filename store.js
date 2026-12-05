@@ -12,6 +12,10 @@ const emitir = () => listeners.forEach((fn) => fn(estado));
 
 export function suscribir(fn) { listeners.push(fn); fn(estado); }
 
+// H04: a quien avisar si una escritura falla después (p. ej. el servidor la rechaza)
+let alFallarEscritura = (e) => console.error(e);
+export function siFallaEscritura(fn) { alFallarEscritura = fn; }
+
 export const nuevoId = () =>
   Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -52,6 +56,9 @@ function errorDatos(e) {
 
 function crearFirebase() {
   let fs, auth, db;
+  // H03: no se espera a la confirmación del servidor. Firestore aplica el cambio al momento
+  // en el móvil (también sin cobertura) y lo sube cuando hay conexión; si falla, se avisa.
+  const escribir = (promesa) => { promesa.catch((e) => alFallarEscritura(e)); };
   return {
     async iniciar(onUsuario) {
       const [{ initializeApp }, a, f] = await Promise.all([
@@ -86,16 +93,16 @@ function crearFirebase() {
     async entrar(email, clave) { await auth.signInWithEmailAndPassword(this._auth, email, clave); },
     async salir() { await auth.signOut(this._auth); },
     async guardarProducto(id, datos) {
-      await fs.setDoc(fs.doc(db, HOGAR, "productos", id), { ...datos, id }, { merge: true });
+      escribir(fs.setDoc(fs.doc(db, HOGAR, "productos", id), { ...datos, id }, { merge: true }));
     },
-    async borrarProducto(id) { await fs.deleteDoc(fs.doc(db, HOGAR, "productos", id)); },
+    async borrarProducto(id) { escribir(fs.deleteDoc(fs.doc(db, HOGAR, "productos", id))); },
     async cerrarCesta(cesta, cambios) {
       const b = fs.writeBatch(db);
       b.set(fs.doc(db, HOGAR, "historial", nuevoId()), cesta);
       for (const [id, d] of cambios) b.set(fs.doc(db, HOGAR, "productos", id), d, { merge: true });
-      await b.commit();
+      escribir(b.commit());
     },
-    async borrarCesta(id) { await fs.deleteDoc(fs.doc(db, HOGAR, "historial", id)); },
+    async borrarCesta(id) { escribir(fs.deleteDoc(fs.doc(db, HOGAR, "historial", id))); },
   };
 }
 
