@@ -30,6 +30,10 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const euros = (n) => (Number(n) || 0).toLocaleString("es-ES", { style: "currency", currency: "EUR" });
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const fecha = (t) => new Date(t).toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+// H14: plurales correctos ("1 producto", "2 productos")
+const pl = (n, uno, varios = uno + "s") => `${n} ${n === 1 ? uno : varios}`;
+// H15: formatos del catálogo con coma decimal ("0.5 kg" → "0,5 kg")
+const formato = (f) => String(f || "").replace(/(\d)\.(\d)/g, "$1,$2");
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
 let toastT;
@@ -124,7 +128,7 @@ async function pedidoHecho() {
   if (marcados.length && pendientes) {
     // H11: no dar por comprado lo que no se ha pedido
     const r = await elegir(`Hay ${pendientes} sin marcar como añadido al carrito de Mercadona. ¿Qué quieres guardar en el historial?`, [
-      { v: "marcados", t: `Solo los ${marcados.length} marcados` },
+      { v: "marcados", t: marcados.length === 1 ? "Solo el marcado" : `Solo los ${marcados.length} marcados` },
       { v: "todos", t: `Todos (${enLaCesta.length})`, cls: "sec" },
       { v: "", t: "Cancelar", cls: "sec" },
     ]);
@@ -132,7 +136,7 @@ async function pedidoHecho() {
     if (r === "marcados") items = marcados;
   } else {
     const t = enLaCesta.reduce((s, p) => s + unidades(p) * (Number(p.precio) || 0), 0);
-    const ok = await confirmar(`¿Guardar esta cesta de ${enLaCesta.length} productos (${euros(t)}) en el historial y vaciarla?`, "✅ Sí, pedido hecho");
+    const ok = await confirmar(`¿Guardar esta cesta de ${pl(enLaCesta.length, "producto")} (${euros(t)}) en el historial y vaciarla?`, "✅ Sí, pedido hecho");
     if (!ok) return;
   }
   const total = items.reduce((s, p) => s + unidades(p) * (Number(p.precio) || 0), 0);
@@ -160,7 +164,7 @@ async function repetirCesta(hid) {
     await store.guardarProducto(it.id, { enCesta: true, enCarrito: false, cantCesta: p?.enCesta ? unidades(p) : it.cantidad });
     n++;
   }
-  aviso(`🔁 ${n} productos añadidos a la cesta`);
+  aviso(`🔁 ${pl(n, "producto")} añadido${n === 1 ? "" : "s"} a la cesta`);
 }
 
 /* ───────────── Diálogos ───────────── */
@@ -249,7 +253,7 @@ function filaProducto(p, modo) {
   const img = imagen(p.img, p.categoria);
   const precio = p.precio != null && p.precio !== "" ? euros(p.precio) : "";
   if (modo === "casa") {
-    const det = [p.formato, precio, p.cantidad > 1 ? `pedir ${p.cantidad}` : "", p.nota].filter(Boolean).map(esc).join(" · ");
+    const det = [formato(p.formato), precio, p.cantidad > 1 ? `pedir ${p.cantidad}` : "", p.nota].filter(Boolean).map(esc).join(" · ");
     const etq = p.agotado ? `<span class="etq agot">AGOTADO</span>` : p.enCesta ? `<span class="etq cesta">EN CESTA</span>` : "";
     const info = p.agotado && p.porAgotado ? `<div class="det">Marcado por ${esc(p.porAgotado)}</div>` : "";
     return `<div class="fila ${p.agotado ? "agotado" : ""}">
@@ -292,7 +296,7 @@ function vistaCasa() {
   const nAgot = todos.filter((p) => p.agotado).length;
   return `
     <h2>🏠 En casa</h2>
-    <p class="sub">${todos.length} productos · ${nAgot ? `<b style="color:var(--aviso)">${nAgot} agotados</b>` : "nada agotado 👍"} · Pulsa <b>Se acabó</b> y pasa a la cesta.</p>
+    <p class="sub">${pl(todos.length, "producto")} · ${nAgot ? `<b style="color:var(--aviso)">${pl(nAgot, "agotado")}</b>` : "nada agotado 👍"} · Pulsa <b>Se acabó</b> y pasa a la cesta.</p>
     <div class="fijo">
     <div class="barra">
       ${cajaBusqueda("q-casa", "Buscar en casa por nombre…", filtroCasa)}
@@ -313,7 +317,7 @@ function contadorCasa() {
   if (!filtroCasa.trim() && !catCasa) return "";
   const todos = lista().filter((p) => p.enCasa); if (!todos.length) return "";
   const n = filtrarCasa(todos).length;
-  return `${n} de ${todos.length} productos${filtroCasa.trim() ? ` con «${esc(filtroCasa.trim())}»` : ""}${catCasa ? ` en ${esc(catCasa)}` : ""}`;
+  return `${n} de ${pl(todos.length, "producto")}${filtroCasa.trim() ? ` con «${esc(filtroCasa.trim())}»` : ""}${catCasa ? ` en ${esc(catCasa)}` : ""}`;
 }
 function cajaBusqueda(id, placeholder, valor) {
   return `<div class="caja-busq"><input class="campo" id="${id}" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(placeholder)}" value="${esc(valor)}">
@@ -343,7 +347,7 @@ function vistaCesta() {
   const sinPrecio = items.filter((p) => !p.precio).length;
   return `
     <h2>🧺 Próxima compra</h2>
-    <p class="sub">${items.length} productos · ${uds} unidades${items.length ? ` · ${hechos}/${items.length} ya en el carrito de Mercadona` : ""}</p>
+    <p class="sub">${pl(items.length, "producto")} · ${pl(uds, "unidad", "unidades")}${items.length ? ` · ${hechos}/${items.length} ya en el carrito de Mercadona` : ""}</p>
     ${frec.length ? `<div class="tarjeta" style="padding:10px 12px"><div style="font-weight:600;margin-bottom:8px">⭐ Lo que más compráis</div>
       <div class="chips" style="margin:0">${frec.map(({ p, n }) => `<button class="chip" data-acc="a-cesta" data-id="${p.id}">＋ ${esc(p.nombre)} <small>×${n}</small></button>`).join("")}</div></div>` : ""}
     ${items.length
@@ -381,7 +385,7 @@ function vistaPedido() {
       <div style="height:96px;display:flex;align-items:center;justify-content:center">${imagen(p.img, p.categoria).replace("<img", '<img style="width:90px;height:90px;object-fit:contain"')}</div>
       <div class="sub" style="margin:6px 0 2px">${icono(p.categoria)} ${esc(p.categoria || "Otros")}</div>
       <h2 style="font-size:1.3rem;margin:0 0 4px">${esc(p.nombre)}</h2>
-      <div class="sub" style="margin:0">${esc(p.formato || "")}${p.precio ? `${p.formato ? " · " : ""}${euros(p.precio)}/ud.` : ""}</div>
+      <div class="sub" style="margin:0">${esc(formato(p.formato))}${p.precio ? `${p.formato ? " · " : ""}${euros(p.precio)}/ud.` : ""}</div>
       ${p.nota ? `<div class="sub" style="margin:4px 0 0">📝 ${esc(p.nota)}</div>` : ""}
       <div style="margin:10px auto;display:inline-block;background:var(--cielo);color:var(--azul);border-radius:14px;padding:6px 22px">
         <div style="font-size:.8rem">Pedir</div><div style="font-size:2.2rem;font-weight:800;line-height:1">${n}</div><div style="font-size:.8rem">${n === 1 ? "unidad" : "unidades"}</div></div>
@@ -430,7 +434,7 @@ function listaBuscar() {
     return `<div class="fila">
       ${imagen(c.i, c.c)}
       <div class="info"><div class="nom">${esc(c.n)}${m?.enCesta ? `<span class="etq cesta">EN CESTA</span>` : ""}</div>
-        <div class="det">${esc(c.f || "")}${c.f ? " · " : ""}<b>${euros(c.p)}</b>${m?.enCasa ? " · 🏠 ya en casa" : ""}</div></div>
+        <div class="det">${esc(formato(c.f))}${c.f ? " · " : ""}<b>${euros(c.p)}</b>${m?.enCasa ? " · 🏠 ya en casa" : ""}</div></div>
       <div style="display:flex;flex-direction:column;gap:6px">
         ${m?.enCasa ? "" : `<button class="btn sec peq" data-acc="cat-a-casa" data-mid="${esc(c.id)}">🏠 Casa</button>`}
         <button class="btn peq" data-acc="cat-a-cesta" data-mid="${esc(c.id)}">🧺 Cesta</button>
@@ -453,14 +457,14 @@ function vistaHistorial() {
     <h2>📚 Gasto y cestas anteriores</h2>
     <div class="tarjeta">
       <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px">
-        <div><div class="sub" style="margin:0">Este mes</div><b style="font-size:1.3rem">${euros(esteMes.t)}</b> <small class="sub">(${esteMes.n} pedidos)</small></div>
+        <div><div class="sub" style="margin:0">Este mes</div><b style="font-size:1.3rem">${euros(esteMes.t)}</b> <small class="sub">(${pl(esteMes.n, "pedido")})</small></div>
         <div style="text-align:right"><div class="sub" style="margin:0">Media mensual</div><b style="font-size:1.3rem">${euros(media)}</b></div>
       </div>
       <div class="meses">${meses.map((m) => `<div class="mes"><span class="v">${m.t ? Math.round(m.t) + "€" : ""}</span><div class="barra-m" style="height:${(m.t / max) * 85}%"></div>${MESES[m.m]}</div>`).join("")}</div>
     </div>
     ${h.map((c) => `
       <details class="grupo">
-        <summary><span>🧺 ${esc(fecha(c.fecha))}<br><small class="n">${c.items?.length || 0} productos${c.por ? ` · ${esc(c.por)}` : ""}</small></span><b>${euros(c.total)}</b></summary>
+        <summary><span>🧺 ${esc(fecha(c.fecha))}<br><small class="n">${pl(c.items?.length || 0, "producto")}${c.por ? ` · ${esc(c.por)}` : ""}</small></span><b>${euros(c.total)}</b></summary>
         ${(c.items || []).map((it) => `<div class="fila"><div class="info"><div class="nom">${icono(it.categoria)} ${esc(it.nombre)}</div><div class="det">${it.cantidad} × ${euros(it.precio)}</div></div><b>${euros(it.cantidad * it.precio)}</b></div>`).join("")}
         <div class="fila" style="gap:8px">
           <button class="btn peq" style="flex:1" data-acc="repetir" data-id="${c.id}">🔁 Repetir esta cesta</button>
