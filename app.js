@@ -160,6 +160,7 @@ function editar(id, plantilla = {}) {
         <div><label>Cantidad a pedir</label><input class="campo" name="cantidad" type="number" min="1" inputmode="numeric" value="${esc(p.cantidad || 1)}"></div>
         <div><label>Precio unidad (€)</label><input class="campo" name="precio" type="number" min="0" step="0.01" inputmode="decimal" value="${p.precio ?? ""}" placeholder="0,00"></div>
       </div>
+      ${p.mid ? `<small class="sub" style="display:block;margin:4px 0 0">${p.precioManual ? "Precio puesto a mano: no se actualiza con Mercadona. " : ""}Déjalo vacío para volver al precio de Mercadona.</small>` : ""}
       <label>Nota</label>
       <input class="campo" name="nota" value="${esc(p.nota)}" placeholder="Ej.: la sin lactosa">
       <label class="casilla"><input type="checkbox" class="check" name="enCasa" ${p.enCasa ? "checked" : ""}> Lo tenemos siempre en casa</label>
@@ -186,6 +187,12 @@ function editar(id, plantilla = {}) {
       precio: f.get("precio") === "" ? null : Math.max(0, parseFloat(f.get("precio"))),
       nota: f.get("nota").trim(), enCasa: f.get("enCasa") === "on",
     };
+    // H02: un precio cambiado a mano no lo pisa el catálogo; vacío = volver al de Mercadona
+    if (p.mid) {
+      const deCatalogo = porMid.get(String(p.mid));
+      if (datosF.precio === null) { datosF.precioManual = false; if (deCatalogo) datosF.precio = deCatalogo.p; }
+      else if (datosF.precio !== (p.precio ?? null)) datosF.precioManual = true;
+    }
     const nid = id || nuevoId();
     await store.guardarProducto(nid, id ? datosF : { ...datosF, creado: Date.now() });
     d.close();
@@ -547,7 +554,12 @@ function actualizarPrecios() {
   preciosHechos = true;
   for (const p of lista()) {
     const c = p.mid && porMid.get(String(p.mid));
-    if (c && c.p !== p.precio) store.guardarProducto(p.id, { precio: c.p, formato: c.f, img: c.i });
+    if (!c) continue;
+    const cambios = {};
+    if (!p.precioManual && c.p !== p.precio) cambios.precio = c.p; // H02: respeta el precio puesto a mano
+    if (c.f !== p.formato) cambios.formato = c.f;
+    if (c.i !== p.img) cambios.img = c.i;
+    if (Object.keys(cambios).length) store.guardarProducto(p.id, cambios);
   }
 }
 
