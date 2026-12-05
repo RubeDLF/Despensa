@@ -1,8 +1,11 @@
 name: Comprobar la app
+# Se usa desde "Publicar la app" (rama main) y también suelto en otras ramas y pull requests.
 on:
   push:
+    branches-ignore: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
 jobs:
   comprobar:
     runs-on: ubuntu-latest

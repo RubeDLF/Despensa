@@ -1,0 +1,42 @@
+name: Publicar la app
+# H01: solo se publica si la comprobación (sintaxis + pruebas) pasa.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_run:            # el commit semanal del catálogo no lanza otros workflows por sí solo
+    workflows: ["Actualizar catálogo de Mercadona"]
+    types: [completed]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  comprobar:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    uses: ./.github/workflows/comprobar.yml
+  publicar:
+    needs: comprobar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Preparar solo los archivos de la app
+        run: |
+          mkdir _site
+          git ls-files | grep -vE '^(\.github/|docs/|tests/|scripts/|package(-lock)?\.json$|\.gitignore$)' \
+            | xargs -I{} cp --parents {} _site/
+          find _site -type f | sort
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: despliegue
+        uses: actions/deploy-pages@v4
