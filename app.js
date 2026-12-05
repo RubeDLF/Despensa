@@ -47,6 +47,8 @@ let filtroCasa = "", catCasa = "";
 let filtroBus = "", catBus = "";
 let catalogo = null;    // { actualizado, productos: [...] }
 let catalogoError = false;
+let modoPedido = false; // asistente para pasar la cesta a Mercadona
+let saltados = [];      // ids que se han dejado para el final
 let porMid = new Map(); // id Mercadona → producto del catálogo
 
 const lista = () => Object.values(datos.productos);
@@ -284,9 +286,48 @@ function vistaCesta() {
       ? agrupar(items, (p) => filaProducto(p, "cesta")) + `
         <p class="sub" style="margin-top:8px">✔️ Marca la casilla cuando lo añadas al carrito de la web de Mercadona. Pulsa el nombre para editarlo.</p>
         <div class="total"><span>Total estimado${sinPrecio ? ` <small>(${sinPrecio} sin precio)</small>` : ""}</span><b>${euros(total)}</b></div>
-        <button class="btn grande" data-acc="pedido">✅ Pedido hecho · guardar en historial</button>
+        ${hechos < items.length ? `<button class="btn grande" data-acc="modo-pedido" style="background:var(--turquesa)">🛒 Hacer pedido en Mercadona (${items.length - hechos} pendientes)</button>` : ""}
+        <button class="btn grande ${hechos < items.length ? "sec" : ""}" data-acc="pedido">✅ Pedido hecho · guardar en historial</button>
         <button class="btn sec grande" data-acc="tab" data-t="buscar">＋ Añadir algo más desde Mercadona</button>`
       : `<div class="vacio"><big>🧺</big>La cesta está vacía.<br>Marca productos como <b>Se acabó</b> en Casa,<br>o añádelos desde <b>🔍 Mercadona</b>.</div>`}`;
+}
+
+/* Modo pedido: producto a producto, para añadirlos al carrito de Mercadona */
+const urlMercadona = (p) => p.url || `https://tienda.mercadona.es/search-results?query=${encodeURIComponent(p.nombre)}`;
+function pendientesPedido() {
+  const orden = (p) => CATEGORIAS.indexOf(p.categoria || "Otros");
+  return enCesta().filter((p) => !p.enCarrito)
+    .sort((a, b) => saltados.indexOf(a.id) - saltados.indexOf(b.id) || orden(a) - orden(b) || a.nombre.localeCompare(b.nombre, "es"));
+}
+function vistaPedido() {
+  const total = enCesta().length;
+  const pend = pendientesPedido();
+  const hechos = total - pend.length;
+  const barra = `<div style="background:var(--borde);border-radius:99px;height:10px;margin:6px 0 14px;overflow:hidden"><div style="width:${total ? (hechos / total) * 100 : 0}%;height:100%;background:linear-gradient(90deg,var(--azul),var(--turquesa))"></div></div>`;
+  const cab = `<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">🛒 Modo pedido</h2><button class="btn sec peq" data-acc="salir-pedido">✕ Salir</button></div>
+    <p class="sub" style="margin:8px 0 0">${hechos} de ${total} añadidos al carrito de Mercadona</p>${barra}`;
+  if (!pend.length) return cab + `<div class="tarjeta" style="text-align:center">
+      <div style="font-size:3rem">🎉</div><h2>¡Todo añadido al carrito!</h2>
+      <p class="sub" style="margin:0 0 10px">Termina el pedido en la app de Mercadona y después guarda la cesta.</p>
+      <button class="btn grande" data-acc="pedido">✅ Guardar la cesta en el historial</button>
+      <button class="btn sec grande" data-acc="salir-pedido">Volver a la cesta</button></div>`;
+  const p = pend[0];
+  const n = unidades(p);
+  return cab + `<div class="tarjeta" style="text-align:center">
+      <div style="height:96px;display:flex;align-items:center;justify-content:center">${imagen(p.img, p.categoria).replace("<img", '<img style="width:90px;height:90px;object-fit:contain"')}</div>
+      <div class="sub" style="margin:6px 0 2px">${icono(p.categoria)} ${esc(p.categoria || "Otros")}</div>
+      <h2 style="font-size:1.3rem;margin:0 0 4px">${esc(p.nombre)}</h2>
+      <div class="sub" style="margin:0">${esc(p.formato || "")}${p.precio ? `${p.formato ? " · " : ""}${euros(p.precio)}/ud.` : ""}</div>
+      ${p.nota ? `<div class="sub" style="margin:4px 0 0">📝 ${esc(p.nota)}</div>` : ""}
+      <div style="margin:10px auto;display:inline-block;background:var(--cielo);color:var(--azul);border-radius:14px;padding:6px 22px">
+        <div style="font-size:.8rem">Pedir</div><div style="font-size:2.2rem;font-weight:800;line-height:1">${n}</div><div style="font-size:.8rem">${n === 1 ? "unidad" : "unidades"}</div></div>
+      <a class="btn grande" style="display:block;text-decoration:none;background:var(--turquesa)" href="${esc(urlMercadona(p))}" target="_blank" rel="noopener" data-acc="nada">${p.url ? "Abrir en Mercadona ↗" : "🔍 Buscar en Mercadona ↗"}</a>
+      <button class="btn grande" data-acc="pedido-ok" data-id="${p.id}">✔ Añadido, siguiente</button>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn sec" style="flex:1" data-acc="pedido-saltar" data-id="${p.id}" ${pend.length < 2 ? "disabled" : ""}>⏭ Dejar para el final</button>
+        <button class="btn peligro" style="flex:1" data-acc="pedido-quitar" data-id="${p.id}">✕ No lo pido</button>
+      </div></div>
+    ${pend.length > 1 ? `<p class="sub">Siguiente: ${esc(pend[1].nombre)}${pend.length > 2 ? ` y ${pend.length - 2} más` : ""}</p>` : ""}`;
 }
 
 function vistaBuscar() {
@@ -384,7 +425,8 @@ function render() {
   // Conservar el foco del buscador mientras llegan cambios del otro móvil
   const act = document.activeElement; const foco = act?.id; const pos = act?.selectionStart;
   const demo = modoPrueba ? `<div class="aviso-demo">🧪 Modo prueba: los datos se guardan solo en este móvil. Configura Firebase para compartir.</div>` : "";
-  main.innerHTML = demo + { casa: vistaCasa, cesta: vistaCesta, buscar: vistaBuscar, historial: vistaHistorial }[pestaña]();
+  const vista = pestaña === "cesta" && modoPedido ? vistaPedido : { casa: vistaCasa, cesta: vistaCesta, buscar: vistaBuscar, historial: vistaHistorial }[pestaña];
+  main.innerHTML = demo + vista();
   if (foco) { const el = document.getElementById(foco); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch {} } }
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === pestaña));
   const n = enCesta().length; const bd = $("#badge"); bd.hidden = !n; bd.textContent = n;
@@ -410,7 +452,17 @@ document.addEventListener("click", async (e) => {
       if (unidades(p) <= 1) { if (await confirmar(`¿Quitar ${p.nombre} de la cesta?`, "Quitar")) quitarDeCesta(id); return; }
       return store.guardarProducto(id, { cantCesta: unidades(p) - 1 });
     case "carrito": return store.guardarProducto(id, { enCarrito: t.checked });
-    case "pedido": return pedidoHecho();
+    case "pedido": await pedidoHecho(); if (!enCesta().length) { modoPedido = false; render(); } return;
+    case "modo-pedido": modoPedido = true; saltados = []; window.scrollTo(0, 0); render(); return;
+    case "salir-pedido": modoPedido = false; render(); return;
+    case "pedido-ok":
+      saltados = saltados.filter((x) => x !== id);
+      await store.guardarProducto(id, { enCarrito: true });
+      aviso(`✔ ${p.nombre} × ${unidades(p)} añadido al carrito`); window.scrollTo(0, 0); return;
+    case "pedido-saltar": saltados = [...saltados.filter((x) => x !== id), id]; render(); return;
+    case "pedido-quitar":
+      if (await confirmar(`¿Quitar ${p.nombre} de esta compra?`, "Quitar")) quitarDeCesta(id);
+      return;
     case "repetir": return repetirCesta(id);
     case "borrar-cesta":
       if (await confirmar("¿Borrar esta cesta del historial?", "Borrar")) { await store.borrarCesta(id); aviso("🗑️ Cesta borrada"); }

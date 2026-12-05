@@ -1,5 +1,5 @@
 // Service worker: permite abrir la app sin conexión (por ejemplo, sin cobertura).
-const CACHE = "despensa-v1";
+const CACHE = "despensa-v2";
 const BASE = ["./", "index.html", "styles.css", "app.js", "store.js", "firebase-config.js", "manifest.json", "icons/icon-192.png"];
 
 self.addEventListener("install", (e) => {
