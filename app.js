@@ -65,6 +65,9 @@ let catalogoError = false;
 let modoPedido = false; // asistente para pasar la cesta a Mercadona
 let saltados = [];      // ids que se han dejado para el final
 let porMid = new Map(); // id Mercadona → producto del catálogo
+// H06: qué grupos ha abierto o plegado cada uno, para conservarlo al redibujar
+const desplegado = new Map(); // clave → true/false
+const abierto = (k, porDefecto) => (desplegado.has(k) ? desplegado.get(k) : porDefecto);
 
 const lista = () => Object.values(datos.productos);
 const enCesta = () => lista().filter((p) => p.enCesta);
@@ -280,13 +283,14 @@ function filaProducto(p, modo) {
   </div>`;
 }
 
-function agrupar(items, fila) {
+function agrupar(items, fila, zona) {
   const g = {};
   for (const p of items) (g[p.categoria || "Otros"] ||= []).push(p);
   return Object.keys(g).sort((a, b) => CATEGORIAS.indexOf(a) - CATEGORIAS.indexOf(b)).map((c) => {
     const ps = g[c].sort((a, b) => (b.agotado - a.agotado) || a.nombre.localeCompare(b.nombre, "es"));
     const agot = ps.filter((p) => p.agotado).length;
-    return `<details class="grupo" open><summary><span>${icono(c)} ${esc(c)}</span><span class="n">${agot ? `<span class="etq agot">${agot} agotado${agot > 1 ? "s" : ""}</span> ` : ""}${ps.length}</span></summary>${ps.map(fila).join("")}</details>`;
+    const k = `${zona}:${c}`;
+    return `<details class="grupo" data-k="${esc(k)}" ${abierto(k, true) ? "open" : ""}><summary><span>${icono(c)} ${esc(c)}</span><span class="n">${agot ? `<span class="etq agot">${agot} agotado${agot > 1 ? "s" : ""}</span> ` : ""}${ps.length}</span></summary>${ps.map(fila).join("")}</details>`;
   }).join("");
 }
 
@@ -326,7 +330,7 @@ function cajaBusqueda(id, placeholder, valor) {
 function listaCasa(todos = lista().filter((p) => p.enCasa)) {
   if (!todos.length) return `<div class="vacio"><big>🏠</big>Aún no hay productos en casa.<br>Añádelos desde la pestaña <b>🔍 Mercadona</b> o con <b>＋ Nuevo</b>.</div>`;
   const vis = filtrarCasa(todos);
-  return vis.length ? agrupar(vis, (p) => filaProducto(p, "casa")) : `<div class="vacio">Nada coincide con “${esc(filtroCasa)}”.</div>`;
+  return vis.length ? agrupar(vis, (p) => filaProducto(p, "casa"), "casa") : `<div class="vacio">Nada coincide con “${esc(filtroCasa)}”.</div>`;
 }
 
 function frecuentes() {
@@ -351,7 +355,7 @@ function vistaCesta() {
     ${frec.length ? `<div class="tarjeta" style="padding:10px 12px"><div style="font-weight:600;margin-bottom:8px">⭐ Lo que más compráis</div>
       <div class="chips" style="margin:0">${frec.map(({ p, n }) => `<button class="chip" data-acc="a-cesta" data-id="${p.id}">＋ ${esc(p.nombre)} <small>×${n}</small></button>`).join("")}</div></div>` : ""}
     ${items.length
-      ? agrupar(items, (p) => filaProducto(p, "cesta")) + `
+      ? agrupar(items, (p) => filaProducto(p, "cesta"), "cesta") + `
         <p class="sub" style="margin-top:8px">✔️ Marca la casilla cuando lo añadas al carrito de la web de Mercadona. Pulsa el nombre para editarlo.</p>
         <div class="total"><span>Total estimado${sinPrecio ? ` <small>(${sinPrecio} sin precio)</small>` : ""}</span><b>${euros(total)}</b></div>
         ${hechos < items.length ? `<button class="btn grande" data-acc="modo-pedido" style="background:var(--turquesa)">🛒 Hacer pedido en Mercadona (${items.length - hechos} pendientes)</button>` : ""}
@@ -463,7 +467,7 @@ function vistaHistorial() {
       <div class="meses">${meses.map((m) => `<div class="mes"><span class="v">${m.t ? Math.round(m.t) + "€" : ""}</span><div class="barra-m" style="height:${(m.t / max) * 85}%"></div>${MESES[m.m]}</div>`).join("")}</div>
     </div>
     ${h.map((c) => `
-      <details class="grupo">
+      <details class="grupo" data-k="h:${esc(c.id)}" ${abierto(`h:${c.id}`, false) ? "open" : ""}>
         <summary><span>🧺 ${esc(fecha(c.fecha))}<br><small class="n">${pl(c.items?.length || 0, "producto")}${c.por ? ` · ${esc(c.por)}` : ""}</small></span><b>${euros(c.total)}</b></summary>
         ${(c.items || []).map((it) => `<div class="fila"><div class="info"><div class="nom">${icono(it.categoria)} ${esc(it.nombre)}</div><div class="det">${it.cantidad} × ${euros(it.precio)}</div></div><b>${euros(it.cantidad * it.precio)}</b></div>`).join("")}
         <div class="fila" style="gap:8px">
@@ -525,6 +529,10 @@ function arriba() { $("#app").scrollTop = 0; }
 document.addEventListener("focusout", () => setTimeout(() => window.scrollTo(0, 0), 50));
 
 document.addEventListener("click", (e) => accion(() => alPulsar(e)));
+// H06: recordar cada grupo abierto o plegado ("toggle" no sube por el documento: se captura)
+document.addEventListener("toggle", (e) => {
+  const k = e.target.dataset?.k; if (k) desplegado.set(k, e.target.open);
+}, true);
 async function alPulsar(e) {
   const t = e.target.closest("[data-acc],[data-tab]"); if (!t) return;
   if (t.dataset.tab) { pestaña = t.dataset.tab; arriba(); render(); return; }
