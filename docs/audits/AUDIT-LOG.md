@@ -6,7 +6,7 @@ Severidades: Crítica / Alta / Media / Baja. Notas de 1 a 10.
 | Fecha | Commit | Arq. | Código | Seg./Rend. | Func. | Diseño | Crít. | Alta | Media | Baja | Abiertos | Cerrados | Informe |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 2026-12-05 | `7d52bdc` | 6 | 5 | 7 | 6 | 6 | 0 | 2 | 9 | 13 | 24 | 0 | [AUDIT-2026-12-05.md](AUDIT-2026-12-05.md) |
-| 2026-12-05 (plan aplicado) | `265aba1` | — | — | — | — | — | 0 | 0 | 6 | 11 | 16 + 1 parcial | 7 | [AUDIT-2026-12-05.md §0](AUDIT-2026-12-05.md) |
+| 2026-12-05 (plan aplicado) | `265aba1` | — | — | — | — | — | 0 | 0 | 6 | 10 | 16 | 8 | [AUDIT-2026-12-05.md §0](AUDIT-2026-12-05.md) |
 
 ## 2026-12-05 · Primera auditoría
 - **Hallazgos abiertos (24):** H01–H24.
@@ -24,5 +24,5 @@ Severidades: Crítica / Alta / Media / Baja. Notas de 1 a 10.
 - **Siguen abiertos (16):**
   - Media: H05, H06, H07, H08, H09, H10.
   - Baja: H12, H13, H16, H17, H18, H19, H20, H22, H23, H24.
-- **Parcial (1):** H21 (`265aba1`). Barra de estado sólida en iPhone; falta confirmarlo en el dispositivo.
+- **Cerrado tras verificar (1):** H21 (`265aba1`). Barra de estado sólida; el usuario confirmó en el iPhone que la franja gris ha desaparecido.
 - **Resultado final:** sintaxis OK en 12 de 12 archivos JS; 10 de 10 tests superados en local y en GitHub Actions. Linter: no hay.
