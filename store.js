@@ -38,6 +38,18 @@ function crearLocal() {
 }
 
 /* ───────────── FIREBASE ───────────── */
+// Si las reglas no dejan leer (correo que no está en la lista), se avisa en pantalla.
+function errorDatos(e) {
+  console.error(e);
+  const t = document.getElementById("toast");
+  if (t) {
+    t.textContent = e?.code === "permission-denied"
+      ? "⛔ Esta cuenta no tiene permiso. Revisa los correos en las reglas de Firestore."
+      : "⚠️ Error al leer los datos: " + (e?.code || e?.message);
+    t.classList.add("ver"); setTimeout(() => t.classList.remove("ver"), 8000);
+  }
+}
+
 function crearFirebase() {
   let fs, auth, db;
   return {
@@ -63,11 +75,11 @@ function crearFirebase() {
         unsub.push(f.onSnapshot(f.collection(db, HOGAR, "productos"), (snap) => {
           const p = {}; snap.forEach((d) => (p[d.id] = { ...d.data(), id: d.id }));
           estado = { ...estado, productos: p }; emitir();
-        }, (e) => console.error(e)));
+        }, errorDatos));
         unsub.push(f.onSnapshot(
           f.query(f.collection(db, HOGAR, "historial"), f.orderBy("fecha", "desc"), f.limit(100)),
           (snap) => { estado = { ...estado, historial: snap.docs.map((d) => ({ ...d.data(), id: d.id })) }; emitir(); },
-          (e) => console.error(e)));
+        }, errorDatos));
       });
       this._auth = au;
     },

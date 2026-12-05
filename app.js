@@ -418,7 +418,15 @@ function render() {
     $("#f-login").onsubmit = async (e) => {
       e.preventDefault(); const f = new FormData(e.target);
       try { await store.entrar(f.get("email").trim(), f.get("clave")); }
-      catch { $("#err").textContent = "Correo o contraseña incorrectos."; }
+      catch (err) {
+        const c = err?.code || "";
+        $("#err").textContent =
+          /invalid-credential|wrong-password|user-not-found|invalid-email/.test(c) ? "Correo o contraseña incorrectos." :
+          /too-many-requests/.test(c) ? "Demasiados intentos. Espera unos minutos." :
+          /network/.test(c) ? "Sin conexión a internet. Inténtalo de nuevo." :
+          /unauthorized-domain|operation-not-allowed/.test(c) ? "Falta configurar Firebase (" + c + ")." :
+          "No se pudo entrar (" + (c || err?.message) + ").";
+      }
     };
     return;
   }
