@@ -79,7 +79,7 @@ function crearFirebase() {
         unsub.push(f.onSnapshot(
           f.query(f.collection(db, HOGAR, "historial"), f.orderBy("fecha", "desc"), f.limit(100)),
           (snap) => { estado = { ...estado, historial: snap.docs.map((d) => ({ ...d.data(), id: d.id })) }; emitir(); },
-        }, errorDatos));
+          errorDatos));
       });
       this._auth = au;
     },
