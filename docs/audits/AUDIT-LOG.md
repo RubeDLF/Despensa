@@ -7,6 +7,7 @@ Severidades: Crítica / Alta / Media / Baja. Notas de 1 a 10.
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 2026-12-05 | `7d52bdc` | 6 | 5 | 7 | 6 | 6 | 0 | 2 | 9 | 13 | 24 | 0 | [AUDIT-2026-12-05.md](AUDIT-2026-12-05.md) |
 | 2026-12-05 (plan aplicado) | `265aba1` | — | — | — | — | — | 0 | 0 | 6 | 10 | 16 | 8 | [AUDIT-2026-12-05.md §0](AUDIT-2026-12-05.md) |
+| 2026-12-05 (este mes, lotes 2, 3 y 1) | `509eb62` | — | — | — | — | — | 0 | 0 | 2 | 10 | 12 | 12 | [AUDIT-2026-12-05.md §0.1](AUDIT-2026-12-05.md) |
 
 ## 2026-12-05 · Primera auditoría
 - **Hallazgos abiertos (24):** H01–H24.
@@ -26,3 +27,11 @@ Severidades: Crítica / Alta / Media / Baja. Notas de 1 a 10.
   - Baja: H12, H13, H16, H17, H18, H19, H20, H22, H23, H24.
 - **Cerrado tras verificar (1):** H21 (`265aba1`). Barra de estado sólida; el usuario confirmó en el iPhone que la franja gris ha desaparecido.
 - **Resultado final:** sintaxis OK en 12 de 12 archivos JS; 10 de 10 tests superados en local y en GitHub Actions. Linter: no hay.
+
+## 2026-12-05 · Bloque "Este mes": lotes 2, 3 y 1
+- **Cerrados (4):** H06 (`285c2c3`), H07 y H08 (`f0f4127`), H05 (`509eb62`). H05 sin verificar en un Android real.
+- **Siguen abiertos (12):**
+  - Media: H09, H10.
+  - Baja: H12, H13, H16, H17, H18, H19, H20, H22, H23, H24.
+- **Pendientes de aprobación:** lote 4 (H10, H16) y lote 5 (H13).
+- **Resultado final:** sintaxis OK en 15 de 15 archivos JS; 17 de 17 tests superados en local.
