@@ -271,7 +271,7 @@ function filaProducto(p, modo) {
   const n = unidades(p);
   const sub = p.precio ? `${euros(p.precio)} × ${n} = <b>${euros(p.precio * n)}</b>` : `<i>sin precio</i>`;
   return `<div class="fila ${p.enCarrito ? "hecho" : ""}">
-    <input type="checkbox" class="check" data-acc="carrito" data-id="${p.id}" ${p.enCarrito ? "checked" : ""} aria-label="Ya en el carrito de Mercadona">
+    <label class="marca"><input type="checkbox" class="check" data-acc="carrito" data-id="${p.id}" ${p.enCarrito ? "checked" : ""} aria-label="Ya en el carrito de Mercadona"></label>
     ${img}
     <div class="info" data-acc="editar" data-id="${p.id}">
       <div class="nom">${esc(p.nombre)}${p.agotado ? `<span class="etq agot">AGOTADO</span>` : ""}</div>
@@ -472,7 +472,7 @@ function vistaHistorial() {
         ${(c.items || []).map((it) => `<div class="fila"><div class="info"><div class="nom">${icono(it.categoria)} ${esc(it.nombre)}</div><div class="det">${it.cantidad} × ${euros(it.precio)}</div></div><b>${euros(it.cantidad * it.precio)}</b></div>`).join("")}
         <div class="fila" style="gap:8px">
           <button class="btn peq" style="flex:1" data-acc="repetir" data-id="${c.id}">🔁 Repetir esta cesta</button>
-          <button class="btn peligro peq" data-acc="borrar-cesta" data-id="${c.id}">🗑</button>
+          <button class="btn peligro peq toque" data-acc="borrar-cesta" data-id="${c.id}" aria-label="Borrar esta cesta">🗑</button>
         </div>
       </details>`).join("")}`;
 }

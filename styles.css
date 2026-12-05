@@ -4,10 +4,11 @@
   --azul-osc: #0d47a1;
   --cielo: #e3f0fc;
   --fondo: #f3f8fd;
-  --turquesa: #00acc1;
+  --turquesa: #00838f; /* H07: blanco encima ≥ 4,5:1 (antes #00acc1, 2,7:1) */
   --borde: #cfe0f3;
   --gris: #5b7089;
-  --aviso: #e8590c;
+  --aviso: #c2410c;    /* H07: antes #e8590c (3,6:1) */
+  --aviso-osc: #b23c0a; /* texto sobre fondo naranja claro */
   --ok: #00897b;
   --radio: 14px;
   font-size: 17px;
@@ -99,7 +100,7 @@ details.grupo > summary .n { color: var(--gris); font-weight: 500; font-size: .8
 .fila.agotado { background: #fff6f0; }
 
 .etq { display: inline-block; font-size: .72rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; margin-left: 4px; vertical-align: middle; }
-.etq.agot { background: #ffe8d9; color: var(--aviso); }
+.etq.agot { background: #ffe8d9; color: var(--aviso-osc); }
 .etq.cesta { background: var(--cielo); color: var(--azul); }
 
 .btn {
@@ -118,6 +119,14 @@ details.grupo > summary .n { color: var(--gris); font-weight: 500; font-size: .8
 .cant span { min-width: 22px; text-align: center; font-weight: 700; }
 
 .check { width: 26px; height: 26px; accent-color: var(--ok); flex: none; }
+
+/* H08: zona táctil de al menos 44 px sin cambiar el tamaño que se ve */
+.cant button, .toque { position: relative; }
+.cant button::after, .limpiar::after, .toque::after {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+}
+.marca { display: flex; flex: none; padding: 9px; margin: -9px; }
 
 .total {
   position: sticky; bottom: 6px;
