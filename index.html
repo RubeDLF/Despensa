@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d47a1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Despensa">
+  <title>Nuestra Despensa</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <h1>🛒 Nuestra Despensa</h1>
+    <button id="btn-salir" class="link" hidden>Salir</button>
+  </header>
+
+  <main id="app">
+    <p class="cargando">Cargando…</p>
+  </main>
+
+  <nav class="tabs" id="tabs" hidden>
+    <button data-tab="casa" class="on"><span>🏠</span>Casa</button>
+    <button data-tab="cesta"><span>🧺</span>Cesta<b id="badge" hidden></b></button>
+    <button data-tab="buscar"><span>🔍</span>Mercadona</button>
+    <button data-tab="historial"><span>📚</span>Historial</button>
+  </nav>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <dialog id="dlg"></dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
