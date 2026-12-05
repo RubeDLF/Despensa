@@ -1,0 +1,13 @@
+{
+  "name": "nuestra-despensa",
+  "private": true,
+  "type": "module",
+  "description": "Lista de la compra y despensa compartida (PWA sin compilación)",
+  "scripts": {
+    "check": "node scripts/comprobar-sintaxis.mjs",
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

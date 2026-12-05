@@ -1,0 +1,19 @@
+name: Comprobar la app
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sintaxis de todos los archivos JS
+        run: node scripts/comprobar-sintaxis.mjs
+      - name: Instalar navegador de pruebas
+        run: npm install --no-save && npx playwright install --with-deps chromium
+      - name: Pruebas de los flujos principales
+        run: npm test
