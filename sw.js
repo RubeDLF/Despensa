@@ -1,5 +1,5 @@
 // Service worker: permite abrir la app sin conexión (por ejemplo, sin cobertura).
-const CACHE = "despensa-v7";
+const CACHE = "despensa-v8";
 const BASE = ["./", "index.html", "styles.css", "app.js", "store.js", "firebase-config.js", "manifest.json", "icons/icon-192.png"];
 
 self.addEventListener("install", (e) => {
@@ -13,7 +13,8 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request).then((r) => {
+    // no-cache: pregunta siempre al servidor si hay versión nueva (evita esperar 10 min tras cada cambio)
+    fetch(e.request, { cache: "no-cache" }).then((r) => {
       if (r.ok) { const copia = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copia)); }
       return r;
     }).catch(() => caches.match(e.request, { ignoreSearch: true }))
