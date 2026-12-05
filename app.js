@@ -441,14 +441,18 @@ function render() {
 }
 
 /* ───────────── Eventos ───────────── */
+function arriba() { $("#app").scrollTop = 0; }
+// En iPhone, al cerrar el teclado la página puede quedarse desplazada: se recoloca.
+document.addEventListener("focusout", () => setTimeout(() => window.scrollTo(0, 0), 50));
+
 document.addEventListener("click", async (e) => {
   const t = e.target.closest("[data-acc],[data-tab]"); if (!t) return;
-  if (t.dataset.tab) { pestaña = t.dataset.tab; window.scrollTo(0, 0); render(); return; }
+  if (t.dataset.tab) { pestaña = t.dataset.tab; arriba(); render(); return; }
   const { acc, id } = t.dataset;
   const p = datos.productos[id];
   switch (acc) {
     case "nada": return;
-    case "tab": pestaña = t.dataset.t; window.scrollTo(0, 0); render(); return;
+    case "tab": pestaña = t.dataset.t; arriba(); render(); return;
     case "agotado": return marcarAgotado(id);
     case "hay": return hayEnCasa(id);
     case "editar": return editar(id);
@@ -461,12 +465,12 @@ document.addEventListener("click", async (e) => {
       return store.guardarProducto(id, { cantCesta: unidades(p) - 1 });
     case "carrito": return store.guardarProducto(id, { enCarrito: t.checked });
     case "pedido": await pedidoHecho(); if (!enCesta().length) { modoPedido = false; render(); } return;
-    case "modo-pedido": modoPedido = true; saltados = []; window.scrollTo(0, 0); render(); return;
+    case "modo-pedido": modoPedido = true; saltados = []; arriba(); render(); return;
     case "salir-pedido": modoPedido = false; render(); return;
     case "pedido-ok":
       saltados = saltados.filter((x) => x !== id);
       await store.guardarProducto(id, { enCarrito: true });
-      aviso(`✔ ${p.nombre} × ${unidades(p)} añadido al carrito`); window.scrollTo(0, 0); return;
+      aviso(`✔ ${p.nombre} × ${unidades(p)} añadido al carrito`); arriba(); return;
     case "pedido-saltar": saltados = [...saltados.filter((x) => x !== id), id]; render(); return;
     case "pedido-quitar":
       if (await confirmar(`¿Quitar ${p.nombre} de esta compra?`, "Quitar")) quitarDeCesta(id);
