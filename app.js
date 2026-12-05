@@ -116,11 +116,26 @@ async function desdeCatalogo(mid, destino) {
 }
 
 async function pedidoHecho() {
-  const items = enCesta();
-  if (!items.length) return;
+  const enLaCesta = enCesta();
+  if (!enLaCesta.length) return;
+  const marcados = enLaCesta.filter((p) => p.enCarrito);
+  const pendientes = enLaCesta.length - marcados.length;
+  let items = enLaCesta;
+  if (marcados.length && pendientes) {
+    // H11: no dar por comprado lo que no se ha pedido
+    const r = await elegir(`Hay ${pendientes} sin marcar como añadido al carrito de Mercadona. ¿Qué quieres guardar en el historial?`, [
+      { v: "marcados", t: `Solo los ${marcados.length} marcados` },
+      { v: "todos", t: `Todos (${enLaCesta.length})`, cls: "sec" },
+      { v: "", t: "Cancelar", cls: "sec" },
+    ]);
+    if (!r) return;
+    if (r === "marcados") items = marcados;
+  } else {
+    const t = enLaCesta.reduce((s, p) => s + unidades(p) * (Number(p.precio) || 0), 0);
+    const ok = await confirmar(`¿Guardar esta cesta de ${enLaCesta.length} productos (${euros(t)}) en el historial y vaciarla?`, "✅ Sí, pedido hecho");
+    if (!ok) return;
+  }
   const total = items.reduce((s, p) => s + unidades(p) * (Number(p.precio) || 0), 0);
-  const ok = await confirmar(`¿Guardar esta cesta de ${items.length} productos (${euros(total)}) en el historial y vaciarla?`, "✅ Sí, pedido hecho");
-  if (!ok) return;
   const ahora = Date.now();
   await store.cerrarCesta(
     {
@@ -129,8 +144,9 @@ async function pedidoHecho() {
     },
     items.map((p) => [p.id, { enCesta: false, agotado: false, enCarrito: false, ultimaCompra: ahora }]),
   );
-  aviso(`🎉 Cesta guardada en el historial (${euros(total)})`);
-  return true;
+  const quedan = enLaCesta.length - items.length;
+  aviso(`🎉 Cesta guardada en el historial (${euros(total)})${quedan ? `. ${quedan} siguen en la cesta` : ""}`);
+  return !quedan;
 }
 
 async function repetirCesta(hid) {
@@ -154,6 +170,17 @@ function confirmar(texto, si = "Aceptar") {
     <div class="acciones"><button class="btn sec" value="no">Cancelar</button><button class="btn" value="si">${esc(si)}</button></div>`;
   return new Promise((res) => {
     d.querySelectorAll("button").forEach((b) => (b.onclick = () => { d.close(); res(b.value === "si"); }));
+    d.showModal();
+  });
+}
+/** Diálogo con varias opciones; devuelve el valor elegido ("" si se cancela). */
+function elegir(texto, opciones) {
+  const d = $("#dlg");
+  d.innerHTML = `<p style="margin-top:0">${esc(texto)}</p>
+    <div class="acciones" style="flex-direction:column">${opciones.map((o) => `<button class="btn ${o.cls || ""}" value="${esc(o.v)}">${esc(o.t)}</button>`).join("")}</div>`;
+  return new Promise((res) => {
+    d.querySelectorAll("button").forEach((b) => (b.onclick = () => { d.close(); res(b.value); }));
+    d.onclose = () => res("");
     d.showModal();
   });
 }
