@@ -11,6 +11,8 @@ async function editarPrecio(pg, valor) {
   await pg.click("[data-acc=editar] >> nth=0");
   await pg.fill("dialog [name=precio]", valor);
   await pg.click("dialog button[value=ok]");
+  // Espera a que el diálogo se cierre del todo (incluida su entrada del botón Atrás, H05)
+  await pg.waitForFunction(() => !document.getElementById("dlg").open && history.state === null);
 }
 
 test("el precio editado se mantiene tras reabrir y vacío vuelve al de Mercadona", async () => {

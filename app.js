@@ -171,13 +171,15 @@ async function repetirCesta(hid) {
 }
 
 /* ───────────── Diálogos ───────────── */
+function abrirDialogo(d) { d.showModal(); sincronizarAtras(); }
 function confirmar(texto, si = "Aceptar") {
   const d = $("#dlg");
   d.innerHTML = `<p style="margin-top:0">${esc(texto)}</p>
     <div class="acciones"><button class="btn sec" value="no">Cancelar</button><button class="btn" value="si">${esc(si)}</button></div>`;
   return new Promise((res) => {
     d.querySelectorAll("button").forEach((b) => (b.onclick = () => { d.close(); res(b.value === "si"); }));
-    d.showModal();
+    d.onclose = () => res(false); // cerrado con Atrás o Esc = Cancelar
+    abrirDialogo(d);
   });
 }
 /** Diálogo con varias opciones; devuelve el valor elegido ("" si se cancela). */
@@ -188,7 +190,7 @@ function elegir(texto, opciones) {
   return new Promise((res) => {
     d.querySelectorAll("button").forEach((b) => (b.onclick = () => { d.close(); res(b.value); }));
     d.onclose = () => res("");
-    d.showModal();
+    abrirDialogo(d);
   });
 }
 
@@ -216,7 +218,8 @@ function editar(id, plantilla = {}) {
         <button class="btn" value="ok">Guardar</button>
       </div>
     </form>`;
-  d.showModal();
+  d.onclose = null;
+  abrirDialogo(d);
   $("#b-cancelar").onclick = () => d.close();
   if (id) $("#b-borrar").onclick = () => accion(async () => {
     d.close();
@@ -521,7 +524,34 @@ function render() {
   if (foco) { const el = document.getElementById(foco); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch {} } }
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === pestaña));
   const n = enCesta().length; const bd = $("#badge"); bd.hidden = !n; bd.textContent = n;
+  sincronizarAtras();
 }
+
+/* ───────────── Botón Atrás (H05) ─────────────
+   Mientras no se está en la pantalla inicial (Casa, sin diálogo ni modo pedido) se deja una
+   entrada de más en el historial del navegador. Atrás la consume y la app retrocede un paso:
+   cierra el diálogo, sale del modo pedido o vuelve a Casa. En Casa, Atrás cierra la app. */
+let guardia = false;     // hay una entrada de más en el historial
+let ignorarPop = false;  // el próximo "popstate" lo ha provocado la propia app
+const enInicio = () => !$("#dlg").open && pestaña === "casa";
+function sincronizarAtras() {
+  if (!usuario) return;
+  if (!enInicio() && !guardia) { history.pushState({ despensa: 1 }, ""); guardia = true; }
+  else if (enInicio() && guardia) { guardia = false; ignorarPop = true; history.back(); }
+}
+function retroceder() {
+  const d = $("#dlg");
+  if (d.open) { d.close(); return; }
+  if (pestaña === "cesta" && modoPedido) { modoPedido = false; arriba(); render(); return; }
+  if (pestaña !== "casa") { pestaña = "casa"; arriba(); render(); }
+}
+addEventListener("popstate", () => {
+  if (ignorarPop) { ignorarPop = false; return; }
+  guardia = false;
+  retroceder();
+  sincronizarAtras();
+});
+$("#dlg").addEventListener("close", () => setTimeout(sincronizarAtras));
 
 /* ───────────── Eventos ───────────── */
 function arriba() { $("#app").scrollTop = 0; }
