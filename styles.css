@@ -18,8 +18,7 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   /* Estructura fija: la página entera no se desplaza nunca (evita el fallo de iPhone
      que movía el título y las pestañas). Solo se desplaza la zona central. */
-  position: fixed; top: 0; right: 0; left: 0; overflow: hidden;
-  height: var(--alto, 100%); /* --alto lo calcula index.html con la altura real de la pantalla */
+  position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden;
   display: flex; flex-direction: column;
 }
 /* Lo que está oculto, oculto de verdad (p. ej. las pestañas en la pantalla de entrar) */

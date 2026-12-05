@@ -52,3 +52,15 @@ test("modo pedido completo y pedido hecho guardan la cesta en el historial", asy
   assert.match(await pg.textContent("#app"), /2 productos/);
   await ctx.close();
 });
+
+test("H21: barra de estado sólida y pestañas pegadas al borde inferior", async () => {
+  for (const dispositivo of ["iPhone 13", "Pixel 7"]) {
+    const { ctx, pg } = await abrirApp(nav, srv.url, { dispositivo });
+    const estilo = await pg.getAttribute("meta[name=apple-mobile-web-app-status-bar-style]", "content");
+    assert.notEqual(estilo, "black-translucent"); // con la barra translúcida iOS dejaba una franja abajo
+    const tabs = await pg.locator("#tabs").boundingBox();
+    const alto = await pg.evaluate(() => innerHeight);
+    assert.ok(Math.abs(tabs.y + tabs.height - alto) <= 1, `${dispositivo}: pestañas a ${tabs.y + tabs.height}px, pantalla ${alto}px`);
+    await ctx.close();
+  }
+});
