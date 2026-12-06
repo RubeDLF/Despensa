@@ -178,7 +178,9 @@ function confirmar(texto, si = "Aceptar") {
     <div class="acciones"><button class="btn sec" value="no">Cancelar</button><button class="btn" value="si">${esc(si)}</button></div>`;
   return new Promise((res) => {
     d.querySelectorAll("button").forEach((b) => (b.onclick = () => { d.close(); res(b.value === "si"); }));
-    d.onclose = () => res(false); // cerrado con Atrás o Esc = Cancelar
+    // Cerrado con Atrás o Esc = Cancelar. Se ignora el cierre de un diálogo anterior que llega
+    // tarde (p. ej. la ficha del producto al pulsar Borrar), si este sigue abierto.
+    d.onclose = () => { if (!d.open) res(false); };
     abrirDialogo(d);
   });
 }
@@ -189,7 +191,7 @@ function elegir(texto, opciones) {
     <div class="acciones" style="flex-direction:column">${opciones.map((o) => `<button class="btn ${o.cls || ""}" value="${esc(o.v)}">${esc(o.t)}</button>`).join("")}</div>`;
   return new Promise((res) => {
     d.querySelectorAll("button").forEach((b) => (b.onclick = () => { d.close(); res(b.value); }));
-    d.onclose = () => res("");
+    d.onclose = () => { if (!d.open) res(""); };
     abrirDialogo(d);
   });
 }
