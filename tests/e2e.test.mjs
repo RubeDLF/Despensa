@@ -64,3 +64,20 @@ test("H21: barra de estado sólida y pestañas pegadas al borde inferior", async
     await ctx.close();
   }
 });
+
+test("ninguna pantalla se desplaza hacia los lados (texto largo en los botones)", async () => {
+  for (const dispositivo of ["iPhone SE", "Pixel 7"]) {
+    const { ctx, pg } = await abrirApp(nav, srv.url, { dispositivo });
+    await anadirACasa(pg, ["leche semidesnatada", "tomate"]);
+    await pg.click("[data-acc=agotado] >> nth=0");
+    await pg.click("[data-acc=agotado] >> nth=0");
+    for (const tab of ["casa", "cesta", "buscar", "historial"]) {
+      await pg.click(`[data-tab=${tab}]`);
+      const [sw, cw] = await pg.$eval("#app", (m) => [m.scrollWidth, m.clientWidth]);
+      assert.ok(sw <= cw, `${dispositivo} · ${tab}: contenido de ${sw}px en ${cw}px`);
+      const bw = await pg.$$eval("#app .btn", (bs) => bs.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent.trim()));
+      assert.deepEqual(bw, [], `${dispositivo} · ${tab}: botones con texto cortado`);
+    }
+    await ctx.close();
+  }
+});

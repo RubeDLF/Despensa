@@ -40,6 +40,7 @@ button { cursor: pointer; }
 
 main {
   flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  overflow-x: hidden; /* nunca se desplaza hacia los lados */
   overscroll-behavior: contain;
   padding: 14px max(14px, calc((100% - 720px) / 2)) 20px;
 }
@@ -111,7 +112,7 @@ details.grupo > summary .n { color: var(--gris); font-weight: 500; font-size: .8
 .btn.agot { background: #fff; color: var(--aviso); border: 1.5px solid #ffc9a8; padding: 8px 10px; font-size: .88rem; }
 .btn.peq { padding: 7px 10px; font-size: .88rem; }
 .btn.peligro { background: #fdecec; color: #c62828; }
-.btn.grande { width: 100%; padding: 14px; font-size: 1.05rem; margin-top: 8px; }
+.btn.grande { width: 100%; padding: 14px; font-size: 1.05rem; margin-top: 8px; white-space: normal; } /* textos largos: en dos líneas */
 .btn:disabled { opacity: .5; }
 
 .cant { display: flex; align-items: center; gap: 4px; }
