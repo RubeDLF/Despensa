@@ -214,6 +214,7 @@ function editar(id, plantilla = {}) {
       <label>Nota</label>
       <input class="campo" name="nota" value="${esc(p.nota)}" placeholder="Ej.: la sin lactosa">
       <label class="casilla"><input type="checkbox" class="check" name="enCasa" ${p.enCasa ? "checked" : ""}> Lo tenemos siempre en casa</label>
+      ${id && p.enCesta ? `<button type="button" class="btn sec grande" id="b-quitar">🧺 Quitar de la cesta</button>` : ""}
       <div class="acciones">
         ${id ? `<button type="button" class="btn peligro" id="b-borrar">Borrar</button>` : ""}
         <button type="button" class="btn sec" id="b-cancelar">Cancelar</button>
@@ -223,6 +224,7 @@ function editar(id, plantilla = {}) {
   d.onclose = null;
   abrirDialogo(d);
   $("#b-cancelar").onclick = () => d.close();
+  if (id && p.enCesta) $("#b-quitar").onclick = () => accion(async () => { d.close(); await quitarDeCesta(id); });
   if (id) $("#b-borrar").onclick = () => accion(async () => {
     d.close();
     if (await confirmar(`¿Borrar "${p.nombre}" definitivamente?`, "Borrar")) {
