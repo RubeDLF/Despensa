@@ -35,3 +35,7 @@ Severidades: Crítica / Alta / Media / Baja. Notas de 1 a 10.
   - Baja: H12, H13, H16, H17, H18, H19, H20, H22, H23, H24.
 - **Pendientes de aprobación:** lote 4 (H10, H16) y lote 5 (H13).
 - **Resultado final:** sintaxis OK en 15 de 15 archivos JS; 17 de 17 tests superados en local.
+
+## 2026-12-06 · Regresión de H05
+- Borrar un producto desde su ficha no hacía nada (lo detectó el usuario). Corregido en `972cc20`, con un test nuevo que falla con `509eb62`.
+- **Resultado:** 19 de 19 tests superados en local y en GitHub Actions.
