@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2e7d5b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Recetas">
+  <title>Nuestras Recetas</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <h1 id="titulo">🍽️ Recetas</h1>
+    <div class="acciones">
+      <a class="ico" href="../" aria-label="Abrir Despensa" title="Abrir Despensa">🛒</a>
+      <button class="ico" id="btn-ajustes" aria-label="Ajustes" hidden>⚙️</button>
+    </div>
+  </header>
+
+  <main id="app"><p class="cargando">Cargando…</p></main>
+
+  <nav class="tabs" id="tabs" hidden>
+    <button data-tab="recetas" class="on"><span>📖</span>Recetas</button>
+    <button data-tab="menu"><span>📅</span>Menú</button>
+    <button data-tab="compra"><span>🧺</span>Compra<b id="badge" hidden></b></button>
+    <button data-tab="despensa"><span>🏠</span>Despensa</button>
+  </nav>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <dialog id="dlg"></dialog>
+
+  <script>
+    // Si algo falla al arrancar, se muestra el motivo en pantalla en vez de quedarse en "Cargando…".
+    (function () {
+      function mostrar(msg) {
+        var m = document.getElementById("app");
+        if (!m || !/Cargando/.test(m.textContent)) return;
+        m.innerHTML = '<div class="tarjeta">⚠️ La app no ha podido arrancar.<br><small>' + String(msg).replace(/</g, "&lt;") + '</small><br><br><button class="btn" onclick="location.reload()">Reintentar</button></div>';
+      }
+      window.addEventListener("error", function (e) { mostrar(e.message || "Error"); });
+      window.addEventListener("unhandledrejection", function (e) { mostrar((e.reason && (e.reason.code || e.reason.message)) || "Error"); });
+      setTimeout(function () { mostrar("Está tardando demasiado. Comprueba la conexión a internet."); }, 20000);
+    })();
+  </script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

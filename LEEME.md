@@ -42,3 +42,25 @@ App de la compra para dos personas: se marcan los productos agotados en casa, pa
 
 ## Coste
 0 €. El plan Spark de Firebase permite 50.000 lecturas y 20.000 escrituras al día, muy por encima de lo que gastan dos personas. GitHub Pages y GitHub Actions son gratis.
+
+---
+
+# 🍽️ Nuestras Recetas (carpeta `recetas/`)
+
+Segunda app del "ecosistema": biblioteca de recetas, menú semanal, lista de la compra y vista de Despensa. Vive en `https://TU-USUARIO.github.io/despensa/recetas/` y **comparte con Despensa el mismo Firebase, las mismas cuentas y la misma sesión** (no hay que volver a entrar). No hace falta cambiar las reglas de Firestore: ya cubren `hogar/casa/**`.
+
+## Qué hace
+- **📖 Recetas**: buscador (nombre, ingrediente, etiqueta), categorías, filtros (favoritas, tiempo, calorías, proteínas, etiqueta), ficha con cantidades que se ajustan a los comensales, nutrición por ración, compartir y copia de seguridad.
+- **📅 Menú**: semana de lunes a domingo con desayuno, comida, merienda y cena. Se pueden mover, sustituir y quitar platos, cambiar raciones, copiar la semana anterior y ver el resumen nutricional.
+- **🧺 Compra**: suma y unifica los ingredientes del menú, ajusta a las raciones, **resta lo que Despensa dice que hay en casa**, agrupa por sección y permite marcar lo comprado o añadir productos a mano. «Enviar a la cesta de Despensa» marca en Despensa los productos que ya existen allí (no crea duplicados).
+- **🏠 Despensa**: lo que hay en casa y «¿Qué puedo cocinar?» con esos productos.
+
+## Cómo se conecta con Despensa (y sus límites)
+Despensa solo guarda si un producto está **en casa o agotado**: no guarda gramos ni caducidades. Por eso:
+- Para comprobar si tienes un ingrediente se compara su nombre con los productos de Despensa. Si la pareja no es correcta, toca el producto en la lista de la compra y usa **Enlazar** o **Ya lo tengo**.
+- Al pulsar **Cocinada** se anota en el historial y se ofrece marcar como agotados los productos que se hayan acabado (pasan a la cesta de Despensa).
+- Recetas no modifica el código ni los datos de Despensa salvo esas dos acciones explícitas, que usan los mismos campos que usa Despensa.
+
+## Importar las recetas de PDF
+Ajustes ⚙️ → o el botón **Importar PDF** en Recetas. El archivo se elige con el selector de Archivos del iPhone y **solo se lee**: no se modifica ni se mueve. Las recetas y las fotos se guardan **únicamente en tu Firebase privado**, nunca en este repositorio público. Se muestra una pantalla de revisión antes de guardar; volver a importar el mismo libro actualiza las recetas sin duplicarlas.
+Los datos nutricionales de los libros se conservan como vienen (la fibra y las recetas escritas a mano se estiman por ingredientes y se marcan como aproximadas).
